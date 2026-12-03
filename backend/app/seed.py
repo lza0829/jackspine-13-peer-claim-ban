@@ -1,5 +1,5 @@
 from app.db import 连接
-from app.modules import 插脊枚举
+from app.modules import 插脊枚举, 邻口占位禁串
 
 STUBS = [
     "同口再插拒",
@@ -41,6 +41,7 @@ def 现在() -> str:
 def 初始化库() -> None:
     c = 连接()
     插脊枚举.初始化(c)
+    邻口占位禁串.初始化(c)
     c.executescript(建表附)
     for 名 in STUBS:
         c.execute("INSERT OR IGNORE INTO 空桩(名,状态) VALUES(?, '空桩')", (名,))
@@ -55,5 +56,15 @@ def 初始化库() -> None:
             )
     if c.execute("SELECT COUNT(*) FROM 宿主口册").fetchone()[0] == 0:
         插脊枚举.演示清台(c)
+        _seed票(c)
     c.commit()
     c.close()
+
+
+def _seed票(c) -> None:
+    """seed：本口票与邻口票各一，分别进各自专属票袋，票号不带域前缀。"""
+    邻口占位禁串.发票(c, "口甲")  # 本口票
+    邻口占位禁串.发票(c, "口乙")  # 邻口票
+    c.execute(
+        "UPDATE 空桩 SET 状态='实装' WHERE 名='邻口占位禁串'"
+    )

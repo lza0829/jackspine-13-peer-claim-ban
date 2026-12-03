@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.db import 连接
-from app.modules import 插脊枚举
+from app.modules import 插脊枚举, 邻口占位禁串
 
 api = APIRouter()
 
@@ -24,6 +24,17 @@ class 钉入(BaseModel):
 
 class 口号入(BaseModel):
     口号: str = "口甲"
+
+
+class 票域钉入(BaseModel):
+    请求口号: str
+    票号: str
+    接口序: int = 0
+
+
+class 发票入(BaseModel):
+    口号: str
+    结点号: str = ""
 
 
 def _rows(sql: str, args=()):
@@ -71,11 +82,6 @@ def 演示插棒(body: 口号入 = 口号入()):
 @api.get("/api/宿主口")
 def 宿主口():
     return _rows("SELECT * FROM 宿主口册 ORDER BY 口号")
-
-
-@api.get("/api/插拔流水")
-def 插拔流水():
-    return _rows("SELECT * FROM 插拔流水 ORDER BY 记时 DESC, 流水号 DESC")
 
 
 @api.get("/api/枚举树")
@@ -162,3 +168,81 @@ def 枚口核(口号: str | None = None):
         return 插脊枚举.枚口核(c, 口号)
     finally:
         c.close()
+
+
+# ---- 邻口占位禁串：票域隔离与核证（与跨口串绑禁的口号校验刀口分开） ----
+
+
+@api.get("/api/票袋")
+def 票袋():
+    return _rows("SELECT * FROM 票袋 ORDER BY 发时 DESC, 票号 DESC")
+
+
+@api.post("/api/发票")
+def 发票(body: 发票入):
+    c = 连接()
+    try:
+        return 邻口占位禁串.发票(c, body.口号, body.结点号)
+    except 插脊枚举.脊异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+@api.post("/api/票域钉写")
+def 票域钉写(body: 票域钉入):
+    c = 连接()
+    try:
+        return 邻口占位禁串.票域钉写(c, body.请求口号, body.票号, body.接口序)
+    except 邻口占位禁串.邻串异常 as e:
+        raise HTTPException(400, {"错码": e.错码, "文案": str(e)}) from e
+    except 插脊枚举.脊异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+@api.get("/api/核证票域")
+def 核证票域(请求口号: str, 票号: str):
+    c = 连接()
+    try:
+        return 邻口占位禁串.核证票域(c, 请求口号, 票号)
+    finally:
+        c.close()
+
+
+@api.get("/api/邻串拒行")
+def 邻串拒行(邻口号: str | None = None):
+    c = 连接()
+    try:
+        return 邻口占位禁串.邻串拒行(c, 邻口号)
+    finally:
+        c.close()
+
+
+@api.post("/api/清残")
+def 清残():
+    c = 连接()
+    try:
+        return 邻口占位禁串.清残(c)
+    finally:
+        c.close()
+
+
+@api.get("/api/票域枚口核")
+def 票域枚口核(口号: str):
+    c = 连接()
+    try:
+        return 邻口占位禁串.票域枚口核(c, 口号)
+    finally:
+        c.close()
+
+
+@api.get("/api/插拔流水")
+def 插拔流水(邻口号: str | None = None):
+    if 邻口号:
+        return _rows(
+            "SELECT * FROM 插拔流水 WHERE 邻口号=? ORDER BY 记时 DESC, 流水号 DESC",
+            (邻口号,),
+        )
+    return _rows("SELECT * FROM 插拔流水 ORDER BY 记时 DESC, 流水号 DESC")

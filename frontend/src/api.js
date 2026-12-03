@@ -18,7 +18,9 @@ export async function post(path, body = {}) {
     data = t;
   }
   if (!r.ok) {
-    const msg = (data && data.detail) || t || r.statusText;
+    const detail = data && data.detail;
+    const msg =
+      (detail && (detail.文案 || detail)) || t || r.statusText;
     throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
   }
   return data;
